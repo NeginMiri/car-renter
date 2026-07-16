@@ -6,18 +6,49 @@ import { FaUserFriends } from "react-icons/fa";
 import { BsFuelPump } from "react-icons/bs";
 import { FaCarSide } from "react-icons/fa";
 import { IoLocationOutline } from "react-icons/io5";
-import { Link } from "react-router";
+import { Link, useSearchParams } from "react-router";
+
 const AllCars = () => {
   const [cars, setCars] = useState([]);
+  const [search, setSearch] = useState("");
+const [searchParams] = useSearchParams();
 
-  useEffect(() => {
-    fetch("https://carrental-server.greatstack.in/api/user/cars")
-      .then((res) => res.json())
-      .then((data) => {
-        setCars(data.cars);
-      })
-      .catch((error) => console.log(error));
-  }, []);
+const location = searchParams.get("location");
+useEffect(() => {
+  const getCars = async () => {
+    try {
+      const res = await fetch(
+        "https://carrental-server.greatstack.in/api/user/cars",
+      );
+
+      const data = await res.json();
+
+      let filteredCars = data.cars;
+
+      if (location) {
+        filteredCars = filteredCars.filter((car) => car.location === location);
+      }
+
+      setCars(filteredCars);
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  getCars();
+}, [location]);
+const filteredCars = cars.filter((car) => {
+  const text = search.toLowerCase();
+
+  return (
+    car.brand.toLowerCase().includes(text) ||
+    car.model.toLowerCase().includes(text) ||
+    car.category.toLowerCase().includes(text) ||
+    car.fuel_type.toLowerCase().includes(text) ||
+    car.transmission.toLowerCase().includes(text) ||
+    car.location.toLowerCase().includes(text)
+  );
+});
   return (
     <MainLayout>
       <section className="flex flex-col items-center px-5 py-20 gap-4">
@@ -31,6 +62,8 @@ const AllCars = () => {
           <CiSearch className="text-[20px] text-gray-700" />
           <input
             type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by make, model, or features"
             className="text-[14px] text-gray-500 w-full outline-none"
           />
@@ -40,11 +73,15 @@ const AllCars = () => {
 
       <section className="px-5 pb-20 bg-white py-10">
         <p className="text-[16px] text-gray-500 font-medium pb-5">
-          Showing {cars.length} Cars
+          Showing {filteredCars.length} Cars
         </p>
-
+        {location && (
+          <p className="text-blue-600 font-medium mb-4">
+            Location : {location}
+          </p>
+        )}
         <div className="grid gap-8">
-          {cars.map((car) => (
+          {filteredCars.map((car) => (
             <Link key={car._id} to={`/cars/${car._id}`} className="block">
               <div className="bg-white rounded-[10px] shadow-md overflow-hidden">
                 <div className="relative">
